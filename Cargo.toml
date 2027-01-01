@@ -7,3 +7,4 @@ description = "URL-encoded form parsing: a replacement for form_urlencoded::pars
 publish = false
 
 [dependencies]
+rattle_form_core = { path = "core" }

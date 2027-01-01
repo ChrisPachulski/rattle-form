@@ -1,0 +1,81 @@
+-- Text that is all ASCII.
+
+from Rattle.core.specs.Lemmas.Text.Characters use utf8_of_ascii
+from Rattle.core.specs.Text.Str use IsAscii
+from Rattle.core.specs.Text.Utf8 use IsUtf8
+from Rattle.rattle_form_core.specs use Covers, encode, escape, form_byte, form_encode, hex, is_ascii, stays
+from Rattle.rattle_form_core.crate.proofs.Percent use Bytes, bytes-tail, no-confusion
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use
+    at_back, at_bound, at_front, at_set, at_set_other, at_set_same, at_take, drop_next, has_some,
+    swap_permutes, take_next
+from native.List use
+    elements, get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or, lengths, replicate, set
+from std.List use Perm, append-nil, append_assoc, map, reverse
+use std.List.Perm
+from std.Path use ap, subst, sym, ◌∙◌
+
+pub lt-ltb : (a : ℕ) {b : ℕ} → a < b → ltb a b ≡ true
+lt-ltb a {b} small = grind
+
+pub ascii-append : (xs ys : List ℕ) → is_ascii (xs ++ ys) ≡ (is_ascii xs && is_ascii ys)
+ascii-append [] ys = refl
+ascii-append (x ∷ xs) ys = grind (ascii-append xs ys)
+
+pub ascii-take : (n : ℕ) (xs : List ℕ) → is_ascii xs ≡ true → is_ascii (take n xs) ≡ true
+ascii-take zero xs all = refl
+ascii-take (suc n) [] all = refl
+ascii-take (suc n) (x ∷ xs) all = grind (ascii-take n xs)
+
+pub ascii-drop : (n : ℕ) (xs : List ℕ) → is_ascii xs ≡ true → is_ascii (drop n xs) ≡ true
+ascii-drop zero xs all = all
+ascii-drop (suc n) [] all = refl
+ascii-drop (suc n) (x ∷ xs) all = ascii-drop n xs (grind all)
+
+pub ascii-at : (xs : List ℕ) → is_ascii xs ≡ true → IsAscii xs
+ascii-at [] all i byte inside found = absurd omega
+ascii-at (x ∷ xs) all zero byte inside found = grind
+ascii-at (x ∷ xs) all (suc i) byte inside found = ascii-at xs (grind all) i byte (omega only inside) found
+
+pub ascii-utf8 : (xs : List ℕ) → is_ascii xs ≡ true → IsUtf8 xs
+ascii-utf8 xs all = utf8_of_ascii xs (ascii-at xs all)
+
+pub hex-small : (d : ℕ) → d < 16 → ltb (hex d) 128 ≡ true
+hex-small d small = grind
+
+pub ascii-escape : (x : ℕ) → x < 256 → is_ascii (escape x) ≡ true
+ascii-escape x small =
+  let high : ltb (hex (x / 16)) 128 ≡ true = hex-small (x / 16) omega in
+  let low : ltb (hex (x % 16)) 128 ≡ true = hex-small (x % 16) omega in
+  rw (high, low) refl
+
+pub ascii-encode : (set : List Bool) (xs : List ℕ) → Covers set → Bytes xs → is_ascii (encode set xs) ≡ true
+ascii-encode set [] covers bytes = refl
+ascii-encode set (x ∷ xs) covers bytes =
+  by (ascii-encode set xs covers (bytes-tail bytes)) (get_or set x true) refl
+  where
+    by : is_ascii (encode set xs) ≡ true → (c : Bool) → get_or set x true ≡ c → is_ascii (encode set (x ∷ xs)) ≡ true
+    by later true e =
+      rw (e, ascii-append (escape x) (encode set xs), ascii-escape x (bytes 0 x refl), later) refl
+    by later false e =
+      let cases : (x < 128) ⊎ (128 ≤ x) = omega in
+      elim cases [
+        inl small ↦ rw (e, lt-ltb x small, later) refl
+      | inr large ↦ absurd (no-confusion (sym (covers x large) ∙ e)) ]
+
+pub ascii-form_byte : (x : ℕ) → x < 256 → is_ascii (form_byte x) ≡ true
+ascii-form_byte x small = by (stays x) (eqb x 32) refl refl
+  where
+    by : (c d : Bool) → stays x ≡ c → eqb x 32 ≡ d → is_ascii (form_byte x) ≡ true
+    by true d e _ = let low : ltb x 128 ≡ true = grind in rw (e, low) refl
+    by false true e f = rw (e, f) refl
+    by false false e f = rw (e, f, ascii-escape x small) refl
+
+pub ascii-form_encode : (xs : List ℕ) → Bytes xs → is_ascii (form_encode xs) ≡ true
+ascii-form_encode [] bytes = refl
+ascii-form_encode (x ∷ xs) bytes =
+  rw (ascii-append (form_byte x) (form_encode xs), ascii-form_byte x (bytes 0 x refl), ascii-form_encode xs (bytes-tail bytes)) refl

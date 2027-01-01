@@ -24,3 +24,40 @@ fn forms() {
     }
     report("form_urlencoded", s, n, &format!("pairs={pairs}"));
 }
+
+/// Writing pairs, some of them with names only.
+#[test]
+fn written_forms() {
+    let s = seed() ^ 41;
+    let mut r = Rng(s);
+    let n = 300_000;
+    for _ in 0..n {
+        let start = *r.pick(&["", "x", "/a?b=c"]);
+        let mut real = form_urlencoded::Serializer::new(String::from(start));
+        let mut ours = rattle_form::Serializer::new(String::from(start));
+        let mut pairs = Vec::new();
+        for _ in 0..r.below(5) {
+            let mut text = || -> String {
+                (0..r.below(8))
+                    .map(|_| match r.below(4) {
+                        0 => char::from_u32(r.next() as u32 % 0x11_0000).unwrap_or(' '),
+                        1 => *r.pick(&['&', '=', '+', '%', ' ', '~', '*']),
+                        _ => r.below(128) as u8 as char,
+                    })
+                    .collect()
+            };
+            let (name, value) = (text(), text());
+            if r.below(6) == 0 {
+                real.append_key_only(&name);
+                ours.append_key_only(&name);
+            } else {
+                real.append_pair(&name, &value);
+                ours.append_pair(&name, &value);
+            }
+            pairs.push((name, value));
+        }
+        let text = ours.finish();
+        assert_eq!(real.finish(), text, "{pairs:?}");
+    }
+    report("form_urlencoded writing", s, n, "");
+}

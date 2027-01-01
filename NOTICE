@@ -4,7 +4,7 @@ in LICENSE. What comes from them, or is close to them, stays under their own ter
 ================================================================================
 form_urlencoded 1.2.3 (MIT or Apache-2.0; used under MIT)
 https://github.com/servo/rust-url
-src/lib.rs has the names and behaviour of its parser, and is close to it.
+src/lib.rs has the names and behaviour of its parser and serializer, and is close to them.
 ================================================================================
 
 Copyright (c) 2013-2016 The rust-url developers

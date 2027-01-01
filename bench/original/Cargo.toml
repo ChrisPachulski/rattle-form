@@ -1,0 +1,11 @@
+[package]
+name = "bench_form_original"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+# Under our name, so that both run the same source.
+rattle_form = { package = "form_urlencoded", version = "=1.2.3" }

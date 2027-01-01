@@ -1,0 +1,97 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.rattle_form_core.crate.given use
+    percent-encode-given,
+    percent-plain_end-given,
+    percent-literal_end-given,
+    percent-decode-given,
+    form-encode-given, form-kept_end-given,
+    form-find-given,
+    form-next_pair-given,
+    form-serialize-given,
+    form-parse-given
+from Rattle.rattle_form_core.specs use after, before, decode, encode, form_encode, parse, write
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use
+    at_back, at_bound, at_front, at_set, at_set_other, at_set_same, at_take, drop_next, has_some,
+    swap_permutes, take_next
+from native.List use
+    elements, get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or, lengths, replicate, set
+from std.List use Perm, append-nil, append_assoc, map, reverse
+use std.List.Perm
+from std.Path use ap, subst, sym, ◌∙◌
+
+abbrev pub percent-encode {𝓁} : percent-encode-given {𝓁, _}
+percent-encode = record {
+  loop-i = λ now. (now.i ≤ length now.input.now)
+    × (now.out.old ++ encode now.escaped.now (drop now.i now.input.now) ≡ now.args.out.old ++ encode now.escaped.now now.input.now);
+  loop-i-measure = λ now. length now.input - now.i;
+}
+
+abbrev pub percent-plain_end {𝓁} : percent-plain_end-given {𝓁, _}
+percent-plain_end = record {
+  loop-end = λ now. (now.i ≤ now.end) × (now.end ≤ length now.input.now)
+    × (encode now.escaped.now (drop now.i now.input.now)
+        ≡ drop now.i (take now.end now.input.now) ++ encode now.escaped.now (drop now.end now.input.now));
+  loop-end-measure = λ now. length now.input - now.end;
+}
+
+abbrev pub percent-literal_end {𝓁} : percent-literal_end-given {𝓁, _}
+percent-literal_end = record {
+  loop-end = λ now. (now.i ≤ now.end) × (now.end ≤ length now.input.now)
+    × (decode now.plus_is_space (drop now.i now.input.now)
+        ≡ drop now.i (take now.end now.input.now) ++ decode now.plus_is_space (drop now.end now.input.now));
+  loop-end-measure = λ now. length now.input - now.end;
+}
+
+abbrev pub percent-decode {𝓁} : percent-decode-given {𝓁, _}
+percent-decode = record {
+  loop-i = λ now. (now.i ≤ length now.input.now) × (now.out ++ decode now.plus_is_space (drop now.i now.input.now) ≡ decode now.plus_is_space now.input.now);
+  loop-i-measure = λ now. length now.input - now.i;
+}
+
+abbrev pub form-encode {𝓁} : form-encode-given {𝓁, _}
+form-encode = record {
+  loop-i = λ now. (now.i ≤ length now.input.now)
+    × (now.out.old ++ form_encode (drop now.i now.input.now) ≡ now.args.out.old ++ form_encode now.input.now);
+  loop-i-measure = λ now. length now.input - now.i;
+}
+
+abbrev pub form-kept_end {𝓁} : form-kept_end-given {𝓁, _}
+form-kept_end = record {
+  loop-end = λ now. (now.i ≤ now.end) × (now.end ≤ length now.input.now)
+    × (form_encode (drop now.i now.input.now)
+        ≡ drop now.i (take now.end now.input.now) ++ form_encode (drop now.end now.input.now));
+  loop-end-measure = λ now. length now.input - now.end;
+}
+
+abbrev pub form-find {𝓁} : form-find-given {𝓁, _}
+form-find = record {
+  loop-i = λ now. (now.i ≤ length now.input.now)
+    × (take now.i now.input.now ++ before now.byte (drop now.i now.input.now) ≡ before now.byte now.input.now)
+    × (after now.byte (drop now.i now.input.now) ≡ after now.byte now.input.now);
+  loop-i-measure = λ now. length now.input - now.i;
+}
+
+abbrev pub form-next_pair {𝓁} : form-next_pair-given {𝓁, _}
+form-next_pair = record {
+  loop-left = λ now. (parse now.left.now ≡ parse now.input.now) × (length now.left.now ≤ length now.input.now);
+  loop-left-measure = λ now. length now.left;
+}
+
+abbrev pub form-serialize {𝓁} : form-serialize-given {𝓁, _}
+form-serialize = record {
+  loop-i = λ now. (now.i ≤ length now.pairs.now) × (now.out ≡ write (take now.i now.pairs.now));
+  loop-i-measure = λ now. length now.pairs - now.i;
+}
+
+abbrev pub form-parse {𝓁} : form-parse-given {𝓁, _}
+form-parse = record {
+  loop-left = λ now. now.pairs ++ parse now.left.now ≡ parse now.input.now;
+  loop-left-measure = λ now. length now.left;
+}

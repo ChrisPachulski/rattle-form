@@ -1,0 +1,12 @@
+//! Copying bytes.
+
+/// Appends the bytes of `text` from `start` to `end`.
+#[total]
+pub fn append(out: &mut Vec<u8>, text: &[u8], start: usize, end: usize)
+    requires { (start ≤ end) × (end ≤ length text.now) }
+    ensures value { out.new ≡ out.old ++ drop start (take end text.now) }
+    ensures size { length out.new ≡ length out.old + (end - start) }
+    ensures ascii { specs.is_ascii out.old ≡ true → specs.is_ascii text.now ≡ true → specs.is_ascii out.new ≡ true }
+{
+    out.extend_from_slice(&text[start..end]);
+}
