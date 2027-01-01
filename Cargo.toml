@@ -1,0 +1,9 @@
+[package]
+name = "rattle_form"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "URL-encoded form parsing: a replacement for form_urlencoded::parse"
+publish = false
+
+[dependencies]

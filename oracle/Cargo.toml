@@ -1,0 +1,12 @@
+# Compares rattle_form with form_urlencoded. Needs crates.io; not part of the library.
+[package]
+name = "oracle_form"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+form_urlencoded = "=1.2.3"
+rattle_form = { path = ".." }
